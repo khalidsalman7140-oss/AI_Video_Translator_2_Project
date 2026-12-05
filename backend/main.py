@@ -1,15 +1,12 @@
-import asyncio, hmac, json, os, pathlib, shutil, subprocess, tempfile, threading, time, uuid, re
+ import asyncio, hmac, json, os, pathlib, shutil, subprocess, tempfile, threading, time, uuid, re
 from concurrent.futures import ThreadPoolExecutor
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import JSONResponse, FileResponse
 from render_video import finish
 import ai_provider as ai
-<<<<<<< HEAD
-=======
 import engine_router as engines
 import audio_engines as audio_engines
 import studio_agents as agents
->>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
 from video_report import make as make_report, MIME as WORD_MIME
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
@@ -78,11 +75,7 @@ def write(id,**kw):
  with lock:
   if id in jobs:jobs[id].update(kw)
 
-<<<<<<< HEAD
-def work(id,folder,target,mode,youtube=None,style='mint',voice='default',source=None,cached=None):
-=======
 def work(id,folder,target,mode,youtube=None,style='mint',voice='default',source=None,cached=None,approved=None):
->>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
  global whisper
  try:
   checked(id,status='running')
@@ -95,13 +88,6 @@ def work(id,folder,target,mode,youtube=None,style='mint',voice='default',source=
    write(id,status='running',stage='audio',progress=5)
    wav,duration=media(folder)
    write(id,stage='transcribing',progress=12)
-<<<<<<< HEAD
-   if whisper is None:whisper=WhisperModel(str(ASR_DIR),device='cpu',compute_type='int8',cpu_threads=int(os.getenv('CPU_THREADS','2')),num_workers=1,local_files_only=True)
-   from speech_quality import transcribe
-   rows,src,certainty=transcribe(whisper,wav,duration,lambda v: checked(id,progress=v),mode=='music',source)
-   if LOW_MEMORY:
-    whisper=None;trim_memory()
-=======
    if os.getenv("ASR_PROVIDER","whisper")=="groq":
     rows,src,certainty=engines.groq_asr(wav,duration,source,lambda v:checked(id,progress=v))
    else:
@@ -111,30 +97,19 @@ def work(id,folder,target,mode,youtube=None,style='mint',voice='default',source=
    if LOW_MEMORY:
     whisper=None;trim_memory()
    rows=audio_engines.diarize(rows,wav)
->>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
    (folder/'transcript.json').write_text(json.dumps((rows,src,certainty,duration),ensure_ascii=False),encoding='utf-8')
   if not rows:raise ValueError('no_speech')
   if src not in LANG and target!=src:raise ValueError('unsupported_source:'+src)
   checked(id,stage='translating',progress=84)
   originals=[x['original'] for x in rows]
-<<<<<<< HEAD
-  use_ai=ai.switches()['context_translation']
-  translated=ai.translate_rows(originals,src,target) if use_ai else translate(originals,src,target)
-  if any(not y for y in translated):raise ValueError('translation_empty')
-=======
   use_ai=engines.text_provider()!='local' and os.getenv('AI_TRANSLATE','0')=='1'
   translated=approved if approved is not None else (ai.translate_rows(originals,src,target) if use_ai else translate(originals,src,target))
   qa=agents.review(rows,translated)
->>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
   from speech_quality import subtitle_text
   for x,y in zip(rows,translated):x['translation']=subtitle_text(y)
   if any(not x['translation'] for x in rows):raise ValueError('translation_empty')
   finish(folder,rows,target,duration,mode,lambda stage,progress:checked(id,stage=stage,progress=progress),style,voice)
-<<<<<<< HEAD
-  checked(id,status='done',stage='complete',progress=100,result={'video':'/v1/jobs/'+id+'/video','source':src,'target':target,'language_confidence':round(certainty,3),'duration_ms':round(duration*1000),'segments':rows,'mode':mode,'translation_engine':'gemini' if use_ai else 'argos','audio_engine':('gemini' if ai.switches()['natural_voice'] else 'espeak') if mode=='dub' else 'original'},finished=time.time())
-=======
   checked(id,status='done',stage='complete',progress=100,result={'video':'/v1/jobs/'+id+'/video','source':src,'target':target,'language_confidence':round(certainty,3) if certainty is not None else None,'duration_ms':round(duration*1000),'segments':rows,'mode':mode,'translation_engine':'reviewed' if approved is not None else (engines.text_provider() if use_ai else 'argos'),'audio_engine':audio_engines.voice_engine() if mode=='dub' else 'original','qa':qa},finished=time.time())
->>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
  except Cancelled:write(id,status='cancelled',finished=time.time())
  except ValueError as e:
   code=str(e);write(id,status='error',error=code if re.fullmatch(r'[a-z_]+(?::[a-z]{2,3})?',code) else 'processing_error',finished=time.time())
@@ -160,11 +135,7 @@ def health():
  return JSONResponse({'status':'ok' if ok else 'models_missing'},status_code=200 if ok else 503)
 @app.get('/v1/capabilities')
 def capabilities(r:Request):
-<<<<<<< HEAD
- protect(r);return {'languages':LANG,'max_bytes':MAX,'max_seconds':MAX_SECONDS,'poll_seconds':4,'version':'2.4','reprocess':True,'source_override':True,**ai.switches(), 'word_report':True,'resumable':True,'music':True,'youtube_import':YOUTUBE}
-=======
  protect(r);return {'languages':LANG,'max_bytes':MAX,'max_seconds':MAX_SECONDS,'poll_seconds':4,'version':'2.7','review_dub':True,'reprocess':True,'source_override':True,'ai_analysis':True,'analysis_provider':engines.text_provider(),'context_translation':engines.text_provider()!='local' and os.getenv('AI_TRANSLATE','0')=='1','natural_voice':audio_engines.voice_engine()!='espeak','tts_provider':audio_engines.voice_engine(),'background_mode':os.getenv('DUB_BACKGROUND','replace'),'word_report':True,'resumable':True,'music':True,'youtube_import':YOUTUBE}
->>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
 class Cancelled(Exception):pass
 def checked(job,**values):
  with lock:
@@ -178,12 +149,8 @@ def reserve():
    purge()
    if sum(x['status'] in ('uploading','queued','running') for x in jobs.values())>=2:raise HTTPException(429,'busy_try_later',headers={'Retry-After':'10'})
    if len(jobs)>=12:
-<<<<<<< HEAD
-    oldest=min((k for k,v in jobs.items() if 'finished' in v),key=lambda k:jobs[k]['finished'])
-=======
     oldest=min((k for k,v in jobs.items() if 'finished' in v),key=lambda k:jobs[k]['finished'],default=None)
     if oldest is None:raise HTTPException(429,'busy_try_later',headers={'Retry-After':'10'})
->>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
     shutil.rmtree(jobs.pop(oldest)['_folder'],ignore_errors=True)
    job=uuid.uuid4().hex;jobs[job]={'status':'uploading','progress':0,'stage':'upload','_folder':folder,'_touched':time.time()}
   return job,folder
@@ -328,10 +295,6 @@ def report_job(id,r):
 @app.post('/v1/jobs/{id}/ask')
 async def ask_video(id:str,r:Request):
  j=report_job(id,r)
-<<<<<<< HEAD
- if not ai.enabled():raise HTTPException(503,'ai_not_configured')
-=======
->>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
  try:
   raw=bytearray()
   async with asyncio.timeout(15):
@@ -344,11 +307,7 @@ async def ask_video(id:str,r:Request):
  if not question.strip() and lang in j.get('_summaries',{}):return j['_summaries'][lang]
  rows=[(i,row['start_ms'],row['original']) for i,row in enumerate(j['result']['segments'])]
  if sum(len(x[2]) for x in rows)>90000:raise HTTPException(413,'transcript_too_long')
-<<<<<<< HEAD
- try:result=await run_in_threadpool(ai.answer,rows,question.strip(),lang)
-=======
  try:result=await run_in_threadpool(agents.analyze,rows,question.strip(),lang,j['_folder']/'upload',j['result']['duration_ms'])
->>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
  except ValueError as e:raise HTTPException(429 if str(e) in ('ai_busy','ai_quota') else 502,str(e)) from None
  if not question.strip():
   with lock:j.setdefault('_summaries',{})[lang]=result
@@ -381,8 +340,6 @@ def reprocess(id:str,r:Request,target:str='ar',mode:str='subs',voice:str='defaul
   with lock:jobs.pop(job,None)
   shutil.rmtree(folder,ignore_errors=True);raise
 
-<<<<<<< HEAD
-=======
 @app.post('/v1/jobs/{id}/review-dub',status_code=202)
 async def review_dub(id:str,r:Request):
  old=report_job(id,r); result=old['result']; original=result['segments']
@@ -416,5 +373,6 @@ def android_download():
  if not path.is_file():raise HTTPException(404,'apk_not_packaged')
  return FileResponse(path,media_type='application/vnd.android.package-archive',filename='Khaled_Video_Translator.apk')
 
->>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
 app.mount('/',StaticFiles(directory=pathlib.Path(__file__).parent/'web',html=True),name='desktop')
+
+
