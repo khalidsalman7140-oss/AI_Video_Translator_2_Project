@@ -46,3 +46,5 @@ USER 10001
 EXPOSE 10000
 
 CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1"]
+
+
