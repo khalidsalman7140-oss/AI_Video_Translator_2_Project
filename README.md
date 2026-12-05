@@ -15,3 +15,6 @@
 
 ## 2.3 — تقرير الفيديو وتحليل Gemini
 لا توجد إعدادات في الهاتف. انشر هذا التحديث إلى نفس مستودع خدمة Render الحالية ولا تنشئ خدمة جديدة. اضبط GEMINI_API_KEY كسرّ داخل Render فقط. بعد النشر يجب أن تعرض /v1/capabilities الإصدار 2.3 وai_analysis=true. AI_TRANSLATE=1 يفعّل ترجمة Gemini السياقية، وAI_TTS=1 يفعّل صوت Gemini. اتركهما متوقفين حتى ينجح اختبار فيديو قصير وتتحقق من حصة حساب المزود؛ الخدمة لا تستبدل صوت Gemini بصوت آخر بصمت عند الفشل. لا تضع المفتاح في APK أو GitHub. عند تمكين الميزات ترسل نصوص المقاطع إلى Gemini وليس ملف الفيديو. التحليل يعتمد على الكلام ولا يرى المشاهد. تقرير Word يعمل دون مفتاح ويضم النص والترجمة، ويضيف الملخص بعد توليده. خدمة Render المنشورة ما زالت 2.0 وقت التحقق. لم يختبر اتصال Gemini حيًا أو تشغيل APK على جهاز.
+
+## 2.5
+Preview supports transcript and translation review then dubbing without uploading the same video again. For local stronger ASR set ASR_MODEL_DIR to a downloaded CTranslate2 faster-whisper-small model. The APK keeps the production Render origin. No production deployment performed. See verification-v25.

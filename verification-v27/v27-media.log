@@ -1,0 +1,14 @@
+running audio 5
+running audio 5
+running transcribing 12
+running transcribing 12
+running transcribing 12
+running transcribing 12
+running translating 84
+running rendering 89
+done complete 100
+{"source": "ar", "target": "en", "duration_ms": 10700, "segments": 3, "seconds": 24.4}
+running audio 5
+running transcribing 12
+done complete 100
+{"source": "en", "target": "ar", "duration_ms": 11000, "segments": 3, "seconds": 6.01}

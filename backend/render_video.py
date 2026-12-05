@@ -1,6 +1,10 @@
 import array, math, os, pathlib, re, subprocess, wave
 from PIL import Image,ImageDraw,ImageFont
+<<<<<<< HEAD
 import ai_provider as ai
+=======
+import audio_engines as ae
+>>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
 
 WATERMARK='المهندس خالد سلمان'
 VOICE={'zh':'cmn','fr':'fr-fr','pt':'pt-br','en':'en-us','no':'nb'}
@@ -43,10 +47,17 @@ def dubbing(folder,rows,lang,duration,progress,voice):
    at=max(cursor,round(r['start_ms']*rate/1000)); limit=rows[i+1]['start_ms'] if i+1<len(rows) else round(duration*1000)
    end=round(min(limit,r['end_ms']+400)*rate/1000); size=end-at
    if size<rate*.07:continue
+<<<<<<< HEAD
    if ai.switches()['natural_voice']:ai.synthesize(r['translation'],tmp,lang,voice)
    else:run(['espeak-ng','-b','1','-v',VOICE.get(lang,lang),'-s','155','-p',{'higher':'65','lower':'35'}.get(voice,'50'),'-w',str(tmp),'--stdin'],20,r['translation'].encode())
    with wave.open(str(tmp),'rb') as a: ratio=max(1.0,(a.getnframes()/a.getframerate())/(size/rate))
    ratio*=1.06
+=======
+   tmp.unlink(missing_ok=True)
+   ae.synthesize(r['translation'],tmp,lang,ae.select_voice(r,voice))
+   with wave.open(str(tmp),'rb') as a: ratio=max(1.0,(a.getnframes()/a.getframerate())/(size/rate))
+   if ratio>1:ratio*=1.04
+>>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
    factors=[]
    while ratio>2:factors.append(2.0);ratio/=2
    factors.append(ratio)
@@ -65,11 +76,21 @@ def finish(folder,rows,lang,duration,mode,progress,style="mint",voice="default")
  audio=dubbing(folder,rows,lang,duration,progress,voice) if mode=='dub' else None
  flags=['ffmpeg','-nostdin','-y','-v','error','-filter_complex_threads','1','-threads','1','-protocol_whitelist','file','-i',str(folder/'upload'),'-loop','1','-framerate','25','-i',str(folder/'badge.png')]
  if audio:flags+=['-i',str(audio)]
+<<<<<<< HEAD
+=======
+ bg=ae.background(folder) if audio else None
+ if bg:flags+=['-i',str(bg)]
+>>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
  filters=f"[0:v]scale=w='min(960,iw)':h='min(960,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=25,setsar=1,ass='{caption}':shaping=complex[sub];[1:v]scale=110:-1[mark];[sub][mark]overlay=x='8+max(0,W-w-16)*clip(0.5+0.55*cos(t*1.1),0,1)':y='8+max(0,H-h-max(44,H*0.23)-8)*clip(0.46+0.56*sin(t*0.95),0,1)':eval=frame[v]"
  if style=='large':filters=filters.replace('scale=110','scale=155')
  if style=='none':filters=filters.split(';[1:v]')[0].replace('[sub]','[v]')
  if style=='fixed':filters=filters.split(';[sub][mark]')[0]+';[sub][mark]overlay=W-w-8:8[v]'
+<<<<<<< HEAD
  flags+=['-filter_complex',filters,'-map','[v]','-map','2:a:0' if audio else '0:a:0','-c:v','libx264','-threads','1','-preset','ultrafast','-crf','27','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k','-map_metadata','-1','-t',str(duration),'-movflags','+faststart','-fs',str(260*1024*1024),str(folder/'result.mp4')]
+=======
+ if bg:filters+=';[3:a]volume=0.30[bg];[2:a][bg]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.93:latency=1[a]'
+ flags+=['-filter_complex',filters,'-map','[v]','-map','[a]' if bg else '2:a:0' if audio else '0:a:0','-c:v','libx264','-threads','1','-preset','ultrafast','-crf','27','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k','-map_metadata','-1','-t',str(duration),'-movflags','+faststart','-fs',str(260*1024*1024),str(folder/'result.mp4')]
+>>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)
  progress('rendering',89);run(flags,1800)
  out=folder/'result.mp4'; measured=float(run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',str(out)],25));
  if abs(measured-duration)>max(.45,duration*.005):raise ValueError('incomplete_render')

@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 .env
 .env.*
 !.env.example
@@ -8,3 +9,16 @@ __pycache__/
 node_modules/
 *.pem
 *.key
+=======
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/local.properties
+backend/models/
+**/__pycache__/
+*.keystore
+.env
+
+.venv/
+*.part
+>>>>>>> 589ed77 (Update AI_Video_Translator_2_Project)

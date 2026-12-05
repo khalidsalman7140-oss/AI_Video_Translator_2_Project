@@ -1,0 +1,10 @@
+{
+  "manifest": "standalone",
+  "manifestErrors": [],
+  "players": [
+    "orig",
+    "vid"
+  ],
+  "playedOffline": 0.486257,
+  "errors": []
+}
