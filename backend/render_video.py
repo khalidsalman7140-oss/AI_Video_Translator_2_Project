@@ -196,8 +196,9 @@ def finish(folder, rows, lang, duration, mode, progress,
 
     filters = (
         f"[0:v]scale=w='min(960,iw)':h='min(960,ih)':"
-        f"force_original_aspect_ratio=decrease,"
-        f"force_divisible_by=2,fps=25,setsar=1,"
+        f"force_original_aspect_ratio=decrease:"
+        f"force_divisible_by=2,"
+        f"fps=25,setsar=1,"
         f"ass='{caption}':shaping=complex[sub];"
         f"[1:v]scale=110:-1[mark];"
         f"[sub][mark]overlay="
