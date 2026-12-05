@@ -1,20 +1,48 @@
 
 FROM python:3.12-slim
-ENV LOW_MEMORY=1 CPU_THREADS=1 MAX_UPLOAD_MB=64 MAX_VIDEO_SECONDS=300 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 OMP_NUM_THREADS=2 MODEL_DIR=/opt/models
+
+ENV LOW_MEMORY=1 \
+    CPU_THREADS=1 \
+    MAX_UPLOAD_MB=64 \
+    MAX_VIDEO_SECONDS=300 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    OMP_NUM_THREADS=2 \
+    MODEL_DIR=/opt/models \
+    HOME=/tmp \
+    XDG_CACHE_HOME=/tmp/fontconfig-cache
+
 COPY --from=node:22-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg espeak-ng fonts-noto-core fonts-noto-cjk libgomp1 ca-certificates && rm -rf /var/lib/apt/lists/*
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ffmpeg \
+        espeak-ng \
+        fonts-noto-core \
+        fonts-noto-cjk \
+        libgomp1 \
+        ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY requirements.txt .
 RUN pip install -r requirements.txt
+
 COPY fetch_models.py routes.json ./
 RUN python fetch_models.py
+
 COPY main.py render_video.py youtube_source.py speech_quality.py ai_provider.py video_report.py engine_router.py audio_engines.py studio_agents.py ./
 COPY web ./web
 COPY release ./release
-RUN useradd --system --uid 10001 worker && chown -R 10001 /opt/models
+
+RUN mkdir -p /tmp/fontconfig-cache/fontconfig \
+    && chmod -R 777 /tmp/fontconfig-cache \
+    && useradd --system --uid 10001 worker \
+    && chown -R 10001 /opt/models
+
 USER 10001
+
 EXPOSE 10000
-CMD ["sh","-c","exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1"]
 
-
-
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1"]
